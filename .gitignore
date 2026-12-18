@@ -23,3 +23,7 @@ htmlcov/
 build/
 dist/
 *.egg-info/
+
+
+/backend/support_ticket_portal.db
+/backend/support_ticket_portal.db-*
