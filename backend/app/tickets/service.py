@@ -4,11 +4,21 @@ from sqlalchemy.orm import Session
 
 from .enums import TicketStatus
 from .models import Ticket, TicketStatusHistory
-from .schemas import TicketCreate, TicketResponse, TicketListItem, TicketListQuery, TicketDetailResponse
+from .schemas import TicketCreate, TicketResponse, TicketListItem, TicketListQuery, TicketDetailResponse, TicketStatusResponse
 
 from ..users.model import User, UserRole
 from .repository import list_ticket_status_history, list_tickets
 from .repository import get_ticket_detail as get_ticket_detail_from_repository
+
+NEXT_STATUS = {
+    TicketStatus.OPEN: TicketStatus.IN_PROGRESS,
+    TicketStatus.IN_PROGRESS: TicketStatus.RESOLVED,
+    TicketStatus.RESOLVED: TicketStatus.CLOSED,
+}
+
+class InvalidTicketStatusTransition(Exception):
+    pass
+
 
 def create_ticket(db: Session, data: TicketCreate, employee_id: int) -> TicketResponse:
     now = datetime.now(UTC)
@@ -67,3 +77,39 @@ def get_ticket_detail(db: Session, user: User, ticket_id: int) -> TicketDetailRe
         updated_at=ticket.updated_at,
         status_history=history,
     )
+
+def update_ticket_status(db: Session, *, ticket_id: int, new_status: TicketStatus, updated_by: int) -> TicketStatusResponse | None:
+    ticket = get_ticket_detail_from_repository(db, ticket_id=ticket_id, created_by_user_id=None)
+
+    if ticket is None:
+        return None
+
+    current_status = ticket.status
+
+    if new_status == current_status:
+        return TicketStatusResponse(id=ticket.id, status=current_status, updated_at=ticket.updated_at)
+
+    if NEXT_STATUS.get(current_status) != new_status:
+        raise InvalidTicketStatusTransition(f"Cannot change ticket status to {new_status.name}")
+
+    now = datetime.now(UTC)
+    ticket.status = new_status
+    ticket.updated_at = now
+
+    db.add(
+        TicketStatusHistory(
+            ticket_id=ticket.id,
+            status=new_status,
+            changed_at=now,
+            changed_by_user_id=updated_by,
+        )
+    )
+
+    response = TicketStatusResponse(
+        id=ticket.id,
+        status=new_status,
+        updated_at=now,
+    )
+
+    db.commit()
+    return response

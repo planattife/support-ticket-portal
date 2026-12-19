@@ -55,3 +55,13 @@ class TicketStatusHistoryItem(BaseModel):
 
 class TicketDetailResponse(TicketResponse):
     status_history: list[TicketStatusHistoryItem]
+
+class TicketStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: TicketStatus
+
+class TicketStatusResponse(BaseModel):
+    id: int
+    status: TicketStatus
+    updated_at: datetime

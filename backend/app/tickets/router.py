@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 from ..auth.router import get_current_user
 from ..core.database import get_db
 from ..users.model import User, UserRole
-from .schemas import TicketCreate, TicketResponse, TicketListItem, TicketListQuery, TicketDetailResponse
-from .service import create_ticket, list_visible_tickets, get_ticket_detail
+from .schemas import TicketCreate, TicketResponse, TicketListItem, TicketListQuery, TicketDetailResponse, TicketStatusUpdate, TicketStatusResponse
+from .service import create_ticket, list_visible_tickets, get_ticket_detail, update_ticket_status, InvalidTicketStatusTransition
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -40,3 +40,27 @@ def get_ticket(ticket_id: int, user: Annotated[User, Depends(get_current_user)],
         )
 
     return ticket
+
+@router.put("/{ticket_id}/status")
+def put_ticket_status(ticket_id: int, data: TicketStatusUpdate, user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, Depends(get_db)]) -> TicketStatusResponse:
+    if user.role != UserRole.SUPPORT:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only support users can update ticket status",
+        )
+
+    try:
+        result = update_ticket_status(db, ticket_id=ticket_id, new_status=data.status, updated_by=user.id)
+    except InvalidTicketStatusTransition as exc:
+         raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found",
+        )
+
+    return result
