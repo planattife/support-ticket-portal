@@ -2,7 +2,7 @@ from sqlalchemy import select, case
 from sqlalchemy.orm import Session
 
 from .enums import TicketPriority
-from .models import Ticket
+from .models import Ticket, TicketStatusHistory
 from .schemas import TicketListQuery
 
 def list_tickets(db:Session, *, created_by_user_id: int | None, filters: TicketListQuery) -> list[Ticket]:
@@ -32,5 +32,22 @@ def list_tickets(db:Session, *, created_by_user_id: int | None, filters: TicketL
         query = query.order_by(sort_column.asc(), Ticket.id.asc())
     else:
         query = query.order_by(sort_column.desc(), Ticket.id.desc())
+
+    return list(db.scalars(query))
+
+def get_ticket_detail(db: Session, *, ticket_id: int, created_by_user_id: int | None) -> Ticket | None:
+    query = select(Ticket).where(Ticket.id == ticket_id)
+
+    if created_by_user_id is not None:
+        query = query.where(
+            Ticket.created_by_user_id == created_by_user_id
+        )
+
+    return db.scalar(query)
+
+def list_ticket_status_history(db: Session, *, ticket_id: int) -> list[TicketStatusHistory]:
+    query = (select(TicketStatusHistory)
+             .where(TicketStatusHistory.ticket_id == ticket_id)
+             .order_by(TicketStatusHistory.changed_at.asc(), TicketStatusHistory.id.asc()))
 
     return list(db.scalars(query))

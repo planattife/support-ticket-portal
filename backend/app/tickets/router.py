@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 from ..auth.router import get_current_user
 from ..core.database import get_db
 from ..users.model import User, UserRole
-from .schemas import TicketCreate, TicketResponse, TicketListItem, TicketListQuery
-from .service import create_ticket, list_visible_tickets
+from .schemas import TicketCreate, TicketResponse, TicketListItem, TicketListQuery, TicketDetailResponse
+from .service import create_ticket, list_visible_tickets, get_ticket_detail
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -28,3 +28,15 @@ def post_ticket(data: TicketCreate, employee: Annotated[User, Depends(require_em
 @router.get("")
 def get_tickets(filters: Annotated[TicketListQuery, Query()],user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, Depends(get_db)]) -> list[TicketListItem]:
     return list_visible_tickets(db, user, filters)
+
+@router.get("/{ticket_id}")
+def get_ticket(ticket_id: int, user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, Depends(get_db)]) -> TicketDetailResponse:
+    ticket = get_ticket_detail(db, user, ticket_id)
+
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found",
+        )
+
+    return ticket

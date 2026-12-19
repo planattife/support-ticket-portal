@@ -44,3 +44,14 @@ class TicketListQuery(BaseModel):
     priority: TicketPriority | None = None
     sort_by: Literal["created_at", "priority"] = "created_at"
     sort_order: Literal["asc", "desc"] = "desc"
+
+class TicketStatusHistoryItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: TicketStatus
+    changed_at: datetime
+    changed_by_user_id: int
+
+class TicketDetailResponse(TicketResponse):
+    status_history: list[TicketStatusHistoryItem]
