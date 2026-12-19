@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -37,3 +37,10 @@ class TicketListItem(BaseModel):
     created_by_user_id: int
     created_at: datetime
     updated_at: datetime
+
+class TicketListQuery(BaseModel):
+    status: TicketStatus | None = None
+    category: TicketCategory | None = None
+    priority: TicketPriority | None = None
+    sort_by: Literal["created_at", "priority"] = "created_at"
+    sort_order: Literal["asc", "desc"] = "desc"

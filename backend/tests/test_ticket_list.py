@@ -140,3 +140,123 @@ def test_ticket_list_requires_valid_token(client, db, headers):
     assert response.headers["WWW-Authenticate"] == "Bearer"
     db.get.assert_not_called()
     db.scalars.assert_not_called()
+
+
+def submitted_statement(db):
+    db.scalars.assert_called_once()
+    return db.scalars.call_args.args[0]
+
+
+def submitted_where_clause(db):
+    return str(
+        submitted_statement(db).whereclause.compile(
+            dialect=sqlite.dialect(), compile_kwargs={"literal_binds": True}
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ("params", "condition"),
+    [
+        ({"status": 1}, "tickets.status = 'OPEN'"),
+        ({"category": 1}, "tickets.category = 'IT'"),
+        ({"priority": 3}, "tickets.priority = 'HIGH'"),
+        (
+            {"status": 1, "category": 1, "priority": 3},
+            "tickets.status = 'OPEN' AND tickets.category = 'IT' AND tickets.priority = 'HIGH'",
+        ),
+    ],
+    ids=["status", "category", "priority", "combined"],
+)
+def test_support_ticket_filters_build_expected_where_clause(
+    client, db, auth_headers, params, condition
+):
+    db.scalars.return_value = []
+    response = client.get("/api/tickets", params=params, headers=auth_headers(SUPPORT_ID))
+
+    assert response.status_code == 200
+    assert submitted_where_clause(db) == condition
+
+
+@pytest.mark.parametrize("sort_by", ["created_at", "priority"])
+@pytest.mark.parametrize("sort_order", ["asc", "desc"])
+def test_ticket_sort_uses_requested_direction_and_id_tie_breaker(
+    client, db, auth_headers, sort_by, sort_order
+):
+    db.scalars.return_value = []
+    response = client.get(
+        "/api/tickets",
+        params={"sort_by": sort_by, "sort_order": sort_order},
+        headers=auth_headers(SUPPORT_ID),
+    )
+
+    assert response.status_code == 200
+    query = submitted_statement(db).compile(dialect=sqlite.dialect())
+    order_by = str(query).split("ORDER BY ", 1)[1]
+    direction = sort_order.upper()
+    primary, secondary = order_by.split(", ", 1)
+    assert secondary == f"tickets.id {direction}"
+    if sort_by == "created_at":
+        assert primary == f"tickets.created_at {direction}"
+    else:
+        assert primary.startswith("CASE tickets.priority ")
+        assert primary.endswith(f"END {direction}")
+
+
+def test_priority_sort_maps_stored_enum_names_to_numeric_ranks(client, db, auth_headers):
+    db.scalars.return_value = []
+    response = client.get(
+        "/api/tickets", params={"sort_by": "priority"}, headers=auth_headers(SUPPORT_ID)
+    )
+
+    assert response.status_code == 200
+    query = submitted_statement(db).compile(dialect=sqlite.dialect())
+    assert tuple(query.params[name] for name in query.positiontup) == (
+        "LOW", 1, "MEDIUM", 2, "HIGH", 3, "URGENT", 4,
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error_type"),
+    [
+        ("status", 99, "enum"),
+        ("category", 99, "enum"),
+        ("priority", 99, "enum"),
+        ("sort_by", "title", "literal_error"),
+        ("sort_order", "descending", "literal_error"),
+    ],
+)
+def test_ticket_list_rejects_unsupported_query_values(
+    client, db, auth_headers, field, value, error_type
+):
+    response = client.get(
+        "/api/tickets", params={field: value}, headers=auth_headers(EMPLOYEE_ID)
+    )
+
+    assert response.status_code == 422
+    assert any(
+        error["loc"] == ["query", field] and error["type"] == error_type
+        for error in response.json()["detail"]
+    )
+    db.scalars.assert_not_called()
+
+
+def test_employee_scope_cannot_be_overridden_by_query_params(client, db, auth_headers):
+    db.scalars.return_value = []
+    response = client.get(
+        "/api/tickets",
+        params={
+            "created_by_user_id": OTHER_EMPLOYEE_ID,
+            "role": UserRole.SUPPORT.value,
+            "status": TicketStatus.OPEN.value,
+            "sort_by": "priority",
+            "sort_order": "asc",
+        },
+        headers=auth_headers(EMPLOYEE_ID),
+    )
+
+    assert response.status_code == 200
+    db.get.assert_called_once_with(User, EMPLOYEE_ID)
+    assert submitted_where_clause(db) == (
+        f"tickets.created_by_user_id = {EMPLOYEE_ID} AND tickets.status = 'OPEN'"
+    )

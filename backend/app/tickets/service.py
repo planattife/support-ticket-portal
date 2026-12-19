@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from .enums import TicketStatus
 from .models import Ticket, TicketStatusHistory
-from .schemas import TicketCreate, TicketResponse, TicketListItem
+from .schemas import TicketCreate, TicketResponse, TicketListItem, TicketListQuery
 
 from ..users.model import User, UserRole
 from .repository import list_tickets
@@ -38,7 +38,7 @@ def create_ticket(db: Session, data: TicketCreate, employee_id: int) -> TicketRe
     db.commit()
     return response
 
-def list_visible_tickets(db: Session, user: User) -> list[TicketListItem]:
+def list_visible_tickets(db: Session, user: User, filters: TicketListQuery) -> list[TicketListItem]:
     created_by = None if user.role == UserRole.SUPPORT else user.id
-    tickets = list_tickets(db, created_by_user_id=created_by)
+    tickets = list_tickets(db, created_by_user_id=created_by, filters=filters)
     return [TicketListItem.model_validate(ticket) for ticket in tickets]
