@@ -11,7 +11,10 @@ def test_seed_skips_existing_account():
         patch.object(seed.PasswordHash, "recommended") as recommended,
     ):
         session = session_factory.return_value.__enter__.return_value
-        session.scalar.side_effect = [1, None, 1, 2]
+        session.scalar.side_effect = [
+            1, 2, None,
+            1, 2, 3,
+        ]
         hasher = recommended.return_value
         hasher.hash.return_value = "test-hash"
 

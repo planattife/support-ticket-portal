@@ -25,3 +25,15 @@ class TicketResponse(BaseModel):
     created_by_user_id: int
     created_at: datetime
     updated_at: datetime
+
+class TicketListItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    category: TicketCategory
+    priority: TicketPriority
+    status: TicketStatus
+    created_by_user_id: int
+    created_at: datetime
+    updated_at: datetime

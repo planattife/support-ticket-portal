@@ -10,6 +10,7 @@ from app.users.model import User, UserRole
 
 DEMO_USERS = (
     ("demo_employee", UserRole.EMPLOYEE),
+    ("demo_employee02", UserRole.EMPLOYEE),
     ("demo_support", UserRole.SUPPORT),
 )
 
