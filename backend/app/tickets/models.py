@@ -8,7 +8,7 @@ from ..core.database import Base
 from .enums import TicketCategory, TicketPriority, TicketStatus
 
 ticket_status_type = SqlEnum(TicketStatus, name="ticket_status", create_constraint=True)
-ticket_priority = SqlEnum(TicketCategory, name="ticket_priority", create_constraint=True)
+ticket_priority = SqlEnum(TicketPriority, name="ticket_priority", create_constraint=True)
 ticket_category = SqlEnum(TicketCategory, name="ticket_category", create_constraint=True)
 
 class Ticket(Base):
