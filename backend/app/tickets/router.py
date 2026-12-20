@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from ..auth.router import get_current_user
 from ..core.database import get_db
 from ..users.model import User, UserRole
-from .schemas import TicketCreate, TicketResponse, TicketListItem, TicketListQuery, TicketDetailResponse, TicketStatusUpdate, TicketStatusResponse
+from .schemas import TicketCreate, TicketPage, TicketResponse, TicketListQuery, TicketDetailResponse, TicketStatusUpdate, TicketStatusResponse
 from .service import create_ticket, list_visible_tickets, get_ticket_detail, update_ticket_status, InvalidTicketStatusTransition
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
@@ -26,7 +26,7 @@ def post_ticket(data: TicketCreate, employee: Annotated[User, Depends(require_em
     return create_ticket(db, data, employee.id)
 
 @router.get("")
-def get_tickets(filters: Annotated[TicketListQuery, Query()],user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, Depends(get_db)]) -> list[TicketListItem]:
+def get_tickets(filters: Annotated[TicketListQuery, Query()],user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, Depends(get_db)]) -> TicketPage:
     return list_visible_tickets(db, user, filters)
 
 @router.get("/{ticket_id}")

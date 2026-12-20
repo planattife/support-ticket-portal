@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints, Field
 
 from .enums import TicketPriority, TicketCategory, TicketStatus
 
@@ -44,6 +44,8 @@ class TicketListQuery(BaseModel):
     priority: TicketPriority | None = None
     sort_by: Literal["created_at", "priority"] = "created_at"
     sort_order: Literal["asc", "desc"] = "desc"
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=10, ge=1, le=50)
 
 class TicketStatusHistoryItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -65,3 +67,9 @@ class TicketStatusResponse(BaseModel):
     id: int
     status: TicketStatus
     updated_at: datetime
+
+class TicketPage(BaseModel):
+    items: list[TicketListItem]
+    page: int
+    page_size: int
+    total: int

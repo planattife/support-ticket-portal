@@ -23,6 +23,7 @@ def db(app, monkeypatch):
     }
     session = Mock(spec=Session)
     session.get.side_effect = lambda model, user_id: users[user_id]
+    session.execute.return_value.scalar_one.return_value = 0
     monkeypatch.setitem(app.dependency_overrides, get_db, lambda: session)
     return session
 
@@ -40,6 +41,7 @@ def auth_headers(app):
 def test_employee_list_filters_by_authenticated_user(client, db, auth_headers):
     created_at = datetime(2026, 1, 2, 9, tzinfo=UTC)
     updated_at = datetime(2026, 1, 3, 10, tzinfo=UTC)
+    db.execute.return_value.scalar_one.return_value = 1
     db.scalars.return_value = [
         Ticket(
             id=1,
@@ -62,10 +64,14 @@ def test_employee_list_filters_by_authenticated_user(client, db, auth_headers):
     statement = db.scalars.call_args.args[0]
     query = statement.compile(dialect=sqlite.dialect())
     assert "WHERE tickets.created_by_user_id = ?" in str(query)
-    assert list(query.params.values()) == [EMPLOYEE_ID]
+    assert tuple(query.params[name] for name in query.positiontup) == (EMPLOYEE_ID, 10, 0)
     assert "ORDER BY tickets.created_at DESC, tickets.id DESC" in str(query)
-    assert len(response.json()) == 1
-    item = response.json()[0]
+    assert f"WHERE tickets.created_by_user_id = {EMPLOYEE_ID}" in submitted_count_sql(db)
+    page = response.json()
+    items = page.pop("items")
+    assert page == {"page": 1, "page_size": 10, "total": 1}
+    assert len(items) == 1
+    item = items[0]
     assert datetime.fromisoformat(item.pop("created_at")) == created_at
     assert datetime.fromisoformat(item.pop("updated_at")) == updated_at
     assert item == {
@@ -79,6 +85,7 @@ def test_employee_list_filters_by_authenticated_user(client, db, auth_headers):
 
 
 def test_support_list_has_no_creator_or_status_filter(client, db, auth_headers):
+    db.execute.return_value.scalar_one.return_value = 5
     db.scalars.return_value = [
         Ticket(
             id=2,
@@ -102,18 +109,25 @@ def test_support_list_has_no_creator_or_status_filter(client, db, auth_headers):
         ),
     ]
 
-    response = client.get("/api/tickets", headers=auth_headers(SUPPORT_ID))
+    response = client.get(
+        "/api/tickets", params={"page": 2, "page_size": 2}, headers=auth_headers(SUPPORT_ID)
+    )
 
     assert response.status_code == 200
     db.get.assert_called_once_with(User, SUPPORT_ID)
     db.scalars.assert_called_once()
     statement = db.scalars.call_args.args[0]
-    query = str(statement.compile(dialect=sqlite.dialect()))
-    assert "WHERE" not in query
-    assert "ORDER BY tickets.created_at DESC, tickets.id DESC" in query
+    query = statement.compile(dialect=sqlite.dialect())
+    assert "WHERE" not in str(query)
+    assert "ORDER BY tickets.created_at DESC, tickets.id DESC" in str(query)
+    assert tuple(query.params[name] for name in query.positiontup) == (2, 2)
+    assert "WHERE" not in submitted_count_sql(db)
+    page = response.json()
+    items = page.pop("items")
+    assert page == {"page": 2, "page_size": 2, "total": 5}
     assert [
         (item["id"], item["created_by_user_id"], item["status"])
-        for item in response.json()
+        for item in items
     ] == [
         (2, OTHER_EMPLOYEE_ID, TicketStatus.CLOSED.value),
         (1, EMPLOYEE_ID, TicketStatus.OPEN.value),
@@ -127,7 +141,7 @@ def test_ticket_list_returns_empty_collection(client, db, auth_headers, user_id)
     response = client.get("/api/tickets", headers=auth_headers(user_id))
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json() == {"items": [], "page": 1, "page_size": 10, "total": 0}
 
 
 @pytest.mark.parametrize(
@@ -139,6 +153,7 @@ def test_ticket_list_requires_valid_token(client, db, headers):
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
     db.get.assert_not_called()
+    db.execute.assert_not_called()
     db.scalars.assert_not_called()
 
 
@@ -153,6 +168,17 @@ def submitted_where_clause(db):
             dialect=sqlite.dialect(), compile_kwargs={"literal_binds": True}
         )
     )
+
+
+def submitted_count_sql(db):
+    db.execute.assert_called_once()
+    statement = db.execute.call_args.args[0]
+    sql = str(statement.compile(dialect=sqlite.dialect(), compile_kwargs={"literal_binds": True}))
+    assert sql.startswith("SELECT count(*)")
+    assert "ORDER BY" not in sql
+    assert "LIMIT" not in sql
+    assert "OFFSET" not in sql
+    return sql
 
 
 @pytest.mark.parametrize(
@@ -176,6 +202,7 @@ def test_support_ticket_filters_build_expected_where_clause(
 
     assert response.status_code == 200
     assert submitted_where_clause(db) == condition
+    assert f"WHERE {condition}" in submitted_count_sql(db)
 
 
 @pytest.mark.parametrize("sort_by", ["created_at", "priority"])
@@ -192,7 +219,7 @@ def test_ticket_sort_uses_requested_direction_and_id_tie_breaker(
 
     assert response.status_code == 200
     query = submitted_statement(db).compile(dialect=sqlite.dialect())
-    order_by = str(query).split("ORDER BY ", 1)[1]
+    order_by = str(query).split("ORDER BY ", 1)[1].split("LIMIT ", 1)[0].strip()
     direction = sort_order.upper()
     primary, secondary = order_by.split(", ", 1)
     assert secondary == f"tickets.id {direction}"
@@ -212,7 +239,7 @@ def test_priority_sort_maps_stored_enum_names_to_numeric_ranks(client, db, auth_
     assert response.status_code == 200
     query = submitted_statement(db).compile(dialect=sqlite.dialect())
     assert tuple(query.params[name] for name in query.positiontup) == (
-        "LOW", 1, "MEDIUM", 2, "HIGH", 3, "URGENT", 4,
+        "LOW", 1, "MEDIUM", 2, "HIGH", 3, "URGENT", 4, 10, 0,
     )
 
 
@@ -238,6 +265,7 @@ def test_ticket_list_rejects_unsupported_query_values(
         error["loc"] == ["query", field] and error["type"] == error_type
         for error in response.json()["detail"]
     )
+    db.execute.assert_not_called()
     db.scalars.assert_not_called()
 
 
@@ -257,6 +285,6 @@ def test_employee_scope_cannot_be_overridden_by_query_params(client, db, auth_he
 
     assert response.status_code == 200
     db.get.assert_called_once_with(User, EMPLOYEE_ID)
-    assert submitted_where_clause(db) == (
-        f"tickets.created_by_user_id = {EMPLOYEE_ID} AND tickets.status = 'OPEN'"
-    )
+    condition = f"tickets.created_by_user_id = {EMPLOYEE_ID} AND tickets.status = 'OPEN'"
+    assert submitted_where_clause(db) == condition
+    assert f"WHERE {condition}" in submitted_count_sql(db)

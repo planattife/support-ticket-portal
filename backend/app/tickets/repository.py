@@ -1,11 +1,11 @@
-from sqlalchemy import select, case
+from sqlalchemy import select, case, func
 from sqlalchemy.orm import Session
 
 from .enums import TicketPriority
 from .models import Ticket, TicketStatusHistory
 from .schemas import TicketListQuery
 
-def list_tickets(db:Session, *, created_by_user_id: int | None, filters: TicketListQuery) -> list[Ticket]:
+def list_tickets(db:Session, *, created_by_user_id: int | None, filters: TicketListQuery) -> tuple[list[Ticket], int]:
     query = select(Ticket)
 
     if created_by_user_id is not None:
@@ -20,6 +20,9 @@ def list_tickets(db:Session, *, created_by_user_id: int | None, filters: TicketL
     if filters.priority is not None:
         query = query.where(Ticket.priority == filters.priority)
 
+    count_query = select(func.count()).select_from(query.subquery())
+    total = db.execute(count_query).scalar_one()
+
     if filters.sort_by == "priority":
         sort_column = case(
             {priority.name: priority.value for priority in TicketPriority},
@@ -33,7 +36,11 @@ def list_tickets(db:Session, *, created_by_user_id: int | None, filters: TicketL
     else:
         query = query.order_by(sort_column.desc(), Ticket.id.desc())
 
-    return list(db.scalars(query))
+    offset = (filters.page - 1) * filters.page_size
+    page_query = query.offset(offset).limit(filters.page_size)
+    items = list(db.scalars(page_query))
+
+    return items, total
 
 def get_ticket_detail(db: Session, *, ticket_id: int, created_by_user_id: int | None) -> Ticket | None:
     query = select(Ticket).where(Ticket.id == ticket_id)
