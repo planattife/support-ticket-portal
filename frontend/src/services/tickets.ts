@@ -5,6 +5,7 @@ import type {
   TicketPage,
   TicketResponse,
   TicketStatus,
+  TicketStatusResponse,
 } from '../types/tickets'
 import { api } from './api'
 
@@ -37,5 +38,13 @@ export const createTicket = async (ticket: TicketCreateRequest, idempotencyKey: 
   const { data } = await api.post<TicketResponse>('/api/tickets', ticket, {
     headers: { 'Idempotency-Key': idempotencyKey },
   })
+  return data
+}
+
+export const updateTicketStatus = async (id: number, status: TicketStatus) => {
+  const { data } = await api.put<TicketStatusResponse>(
+    `/api/tickets/${id}/status`,
+    { status },
+  )
   return data
 }

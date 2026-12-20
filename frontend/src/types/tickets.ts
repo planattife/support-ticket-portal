@@ -31,6 +31,12 @@ export type TicketResponse = TicketListItem & {
   description: string
 }
 
+export type TicketStatusResponse = {
+  id: number
+  status: TicketStatus
+  updated_at: string
+}
+
 export type TicketDetail = TicketResponse & {
   status_history: {
     id: number

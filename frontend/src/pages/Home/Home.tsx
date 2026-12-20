@@ -9,7 +9,7 @@ import TicketDetails from '../../components/TicketDetails/TicketDetails'
 import TopBar from '../../components/TopBar/TopBar'
 import { clearAccessToken, getAccessToken, getApiStatus } from '../../services/api'
 import { getCurrentUser, type CurrentUser } from '../../services/auth'
-import { getTicketDetail, getTickets } from '../../services/tickets'
+import { getTicketDetail, getTickets, updateTicketStatus } from '../../services/tickets'
 import {
   ticketCategories,
   ticketPriorities,
@@ -17,6 +17,7 @@ import {
   ticketStatuses,
   type TicketDetail,
   type TicketListItem,
+  type TicketStatus,
 } from '../../types/tickets'
 import './Home.css'
 
@@ -39,6 +40,7 @@ const Home = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [ticket, setTicket] = useState<TicketDetail | null>(null)
   const [detailError, setDetailError] = useState('')
+  const [updatingStatus, setUpdatingStatus] = useState(false)
 
   const logOut = useCallback(() => {
     clearAccessToken()
@@ -104,6 +106,41 @@ const Home = () => {
     setSelectedId(id)
   }
 
+  const changeStatus = async (status: TicketStatus) => {
+    if (user?.role !== 'SUPPORT' || !ticket || updatingStatus) return
+
+    setUpdatingStatus(true)
+    setDetailError('')
+    try {
+      const result = await updateTicketStatus(ticket.id, status)
+      const updated = { ...ticket, ...result }
+      setTicket(updated)
+      setTicketsByLane((current) => current?.map((lane, index) => {
+        const remaining = lane.filter((item) => item.id !== updated.id)
+        if (ticketStatusIds[index] !== updated.status) return remaining
+
+        return [...remaining, updated].sort(
+          (first, second) => second.created_at.localeCompare(first.created_at) || second.id - first.id,
+        )
+      }) ?? null)
+
+      try {
+        setTicket(await getTicketDetail(updated.id))
+      } catch (error) {
+        if (getApiStatus(error) === 401) logOut()
+        else setDetailError('Status saved. Reopen the ticket to reload its history.')
+      }
+    } catch (error) {
+      const status = getApiStatus(error)
+      if (status === 401) logOut()
+      else if (status === 409) setDetailError('This status change is no longer allowed. Reopen the ticket to reload its status.')
+      else if (status === 404) setDetailError('Ticket not found.')
+      else setDetailError('Unable to update the ticket status.')
+    } finally {
+      setUpdatingStatus(false)
+    }
+  }
+
   const lanes = ticketStatusIds.map((status, index) => ({
     name: ticketStatuses[status],
     cards: (ticketsByLane?.[index] ?? []).map(toCard),
@@ -165,10 +202,23 @@ const Home = () => {
           />
         </>
       )}
-      <ReadModal title="Ticket details" open={selectedId !== null} onClose={() => setSelectedId(null)}>
+      <ReadModal
+        title="Ticket details"
+        open={selectedId !== null}
+        onClose={() => {
+          if (!updatingStatus) setSelectedId(null)
+        }}
+      >
         {detailError && <p role="alert">{detailError}</p>}
+        {updatingStatus && <p role="status">Updating status…</p>}
         {selectedId !== null && !ticket && !detailError && <p role="status">Loading ticket…</p>}
-        {ticket && <TicketDetails ticket={ticket} />}
+        {ticket && (
+          <TicketDetails
+            ticket={ticket}
+            updatingStatus={updatingStatus}
+            onStatusChange={user?.role === 'SUPPORT' ? changeStatus : undefined}
+          />
+        )}
       </ReadModal>
     </main>
   )
