@@ -12,6 +12,21 @@
   color: #27272a;
 }
 
+button.kanban-card {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.kanban-card:hover {
+  border-color: #a5c5ed;
+}
+
+button.kanban-card:focus-visible {
+  outline: 2px solid #146fdf;
+  outline-offset: 2px;
+}
+
 .card-tags {
   display: flex;
   flex-wrap: wrap;

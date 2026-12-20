@@ -1,0 +1,15 @@
+.ticket-details {
+  display: grid;
+  gap: 16px;
+}
+
+.ticket-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+
+.ticket-history-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
