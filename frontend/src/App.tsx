@@ -1,45 +1,17 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import ChangeLogTable from './components/ChangeLogTable/ChangeLogTable'
 import FormComboBox from './components/FormComboBox/FormComboBox'
 import FormInput from './components/FormInput/FormInput'
 import FormLargeText from './components/FormLargeText/FormLargeText'
+import KanbanBoard from './components/KanbanBoard/KanbanBoard'
 import KanbanCard from './components/KanbanCard/KanbanCard'
 import KanbanLane from './components/KanbanLane/KanbanLane'
 import Modal from './components/Modal/Modal'
 import SubmitButton from './components/SubmitButton/SubmitButton'
 import TopBar from './components/TopBar/TopBar'
+import { boardLanes } from './data/sampleTickets'
 import './App.css'
-
-const boardLanes = [
-  {
-    name: 'Open',
-    cards: [
-      { priority: 'Urgent', title: 'Cannot connect to the VPN', category: 'IT', date: 'December 20' },
-      { priority: 'Medium', title: 'Meeting room lights flicker', category: 'Facilities', date: 'December 20' },
-    ],
-  },
-  {
-    name: 'In Progress',
-    cards: [
-      { priority: 'High', title: 'Shared printer is offline', category: 'IT', date: 'December 19' },
-      { priority: 'Low', title: 'Update emergency contact details', category: 'HR', date: 'December 20' },
-    ],
-  },
-  {
-    name: 'Resolved',
-    cards: [
-      { priority: 'Medium', title: 'Replace damaged desk chair', category: 'Facilities', date: 'December 18' },
-      { priority: 'High', title: 'Restore shared folder access', category: 'IT', date: 'December 19' },
-    ],
-  },
-  {
-    name: 'Closed',
-    cards: [
-      { priority: 'Low', title: 'Request a copy of the holiday policy', category: 'HR', date: 'December 17' },
-      { priority: 'Medium', title: 'Fix the break room door latch', category: 'Facilities', date: 'December 18' },
-    ],
-  },
-] as const
 
 const App = () => {
   const navigate = useNavigate()
@@ -52,7 +24,7 @@ const App = () => {
         title="Support Tickets Portal"
         userName="demo_employee"
         role="Employee"
-        onLogout={() => navigate('/')}
+        onLogout={() => navigate('/login')}
       />
       <form className="preview-form" onSubmit={(event) => event.preventDefault()}>
         <h1>Form Components</h1>
@@ -86,19 +58,11 @@ const App = () => {
             priority="Urgent"
             title="Cannot connect to the VPN"
             category="IT"
-            date="December 20"
+            date="2026-12-20T13:30:00Z"
           />
         </div>
       </div>
-      <div className="kanban-board" role="region" aria-label="Kanban board preview" tabIndex={0}>
-        {boardLanes.map(({ name, cards }) => (
-          <KanbanLane key={name} name={name}>
-            {cards.map((card) => (
-              <KanbanCard key={card.title} {...card} />
-            ))}
-          </KanbanLane>
-        ))}
-      </div>
+      <KanbanBoard lanes={boardLanes} className="kanban-board" aria-label="Kanban board preview" tabIndex={0} />
       <button
         type="button"
         className="open-modal"
@@ -111,6 +75,12 @@ const App = () => {
         <div className="modal-preview-fields">
           <FormInput label="Title" name="title" placeholder="Enter a ticket title" />
           <FormLargeText label="Description" name="description" placeholder="Describe the issue" />
+          <ChangeLogTable
+            entries={[
+              { id: 1, status: 'Open', modifiedAt: '2026-12-19T14:30:00Z' },
+              { id: 2, status: 'In Progress', modifiedAt: '2026-12-20T12:15:00Z' },
+            ]}
+          />
         </div>
       </Modal>
     </main>

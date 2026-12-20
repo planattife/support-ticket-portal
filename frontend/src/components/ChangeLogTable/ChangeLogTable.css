@@ -1,0 +1,24 @@
+.change-log {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: #292929;
+  font-size: 13px;
+  text-align: left;
+}
+
+.change-log th,
+.change-log td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e4e4e7;
+  overflow-wrap: anywhere;
+}
+
+.change-log th {
+  background: #f6f6f6;
+  font-weight: 600;
+}
+
+.change-log th:first-child {
+  width: 35%;
+}
