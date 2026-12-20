@@ -1,20 +1,20 @@
 import type { TicketDetail, TicketListItem, TicketPage, TicketStatus } from '../types/tickets'
 import { api } from './api'
 
-const getTicketPage = async (status: TicketStatus, page: number) => {
+const getTicketPage = async (page: number, status?: TicketStatus) => {
   const { data } = await api.get<TicketPage>('/api/tickets', {
     params: { status, page, page_size: 50 },
   })
   return data
 }
 
-export const getTicketsByStatus = async (status: TicketStatus) => {
-  const firstPage = await getTicketPage(status, 1)
+export const getTickets = async (status?: TicketStatus) => {
+  const firstPage = await getTicketPage(1, status)
   const tickets: TicketListItem[] = [...firstPage.items]
   const lastPage = Math.ceil(firstPage.total / firstPage.page_size)
 
   for (let page = 2; page <= lastPage; page += 1) {
-    const result = await getTicketPage(status, page)
+    const result = await getTicketPage(page, status)
     tickets.push(...result.items)
   }
 

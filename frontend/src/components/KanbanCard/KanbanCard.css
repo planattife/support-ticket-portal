@@ -90,6 +90,14 @@ button.kanban-card:focus-visible {
   font-size: 11px;
 }
 
+.card-status {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #e8f0fa;
+  color: #285078;
+  font-size: 11px;
+}
+
 .calendar-icon {
   flex: 0 0 auto;
 }

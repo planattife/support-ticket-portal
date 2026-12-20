@@ -6,11 +6,12 @@ type KanbanCardProps = {
   priority: 'Low' | 'Medium' | 'High' | 'Urgent'
   title: string
   category: string
+  status?: string
   date: string
   onClick?: () => void
 }
 
-const KanbanCard = ({ priority, title, category, date, onClick }: KanbanCardProps) => {
+const KanbanCard = ({ priority, title, category, status, date, onClick }: KanbanCardProps) => {
   const Card = onClick ? 'button' : 'div'
 
   return (
@@ -23,6 +24,7 @@ const KanbanCard = ({ priority, title, category, date, onClick }: KanbanCardProp
       <span className="card-tags">
         <span className={`card-priority ${priority.toLowerCase()}`}>{priority}</span>
         <span className="card-category">{category}</span>
+        {status && <span className="card-status">{status}</span>}
       </span>
       <span className="card-title">{title}</span>
       <span className="card-date">

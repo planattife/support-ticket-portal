@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import CreateTicketModal from '../../components/CreateTicketModal/CreateTicketModal'
 import KanbanBoard from '../../components/KanbanBoard/KanbanBoard'
+import KanbanCard from '../../components/KanbanCard/KanbanCard'
 import ReadModal from '../../components/ReadModal/ReadModal'
+import SubmitButton from '../../components/SubmitButton/SubmitButton'
 import TicketDetails from '../../components/TicketDetails/TicketDetails'
 import TopBar from '../../components/TopBar/TopBar'
 import { clearAccessToken, getAccessToken, getApiStatus } from '../../services/api'
 import { getCurrentUser, type CurrentUser } from '../../services/auth'
-import { getTicketDetail, getTicketsByStatus } from '../../services/tickets'
+import { getTicketDetail, getTickets } from '../../services/tickets'
 import {
   ticketCategories,
   ticketPriorities,
@@ -17,11 +20,21 @@ import {
 } from '../../types/tickets'
 import './Home.css'
 
+const toCard = (item: TicketListItem) => ({
+  id: item.id,
+  title: item.title,
+  category: ticketCategories[item.category],
+  priority: ticketPriorities[item.priority],
+  date: item.created_at,
+})
+
 const Home = () => {
   const navigate = useNavigate()
   const token = getAccessToken()
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [ticketsByLane, setTicketsByLane] = useState<TicketListItem[][] | null>(null)
+  const [employeeTickets, setEmployeeTickets] = useState<TicketListItem[] | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
   const [listError, setListError] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [ticket, setTicket] = useState<TicketDetail | null>(null)
@@ -36,25 +49,27 @@ const Home = () => {
     if (!token) return
     let active = true
 
-    getCurrentUser()
-      .then((account) => {
-        if (active) setUser(account)
-      })
-      .catch((error: unknown) => {
+    const loadTickets = async () => {
+      try {
+        const account = await getCurrentUser()
         if (!active) return
-        if (getApiStatus(error) === 401) logOut()
-        else setListError('Unable to load your account.')
-      })
+        setUser(account)
 
-    Promise.all(ticketStatusIds.map((status) => getTicketsByStatus(status)))
-      .then((lanes) => {
-        if (active) setTicketsByLane(lanes)
-      })
-      .catch((error: unknown) => {
+        if (account.role === 'SUPPORT') {
+          const lanes = await Promise.all(ticketStatusIds.map((status) => getTickets(status)))
+          if (active) setTicketsByLane(lanes)
+        } else {
+          const tickets = await getTickets()
+          if (active) setEmployeeTickets(tickets)
+        }
+      } catch (error) {
         if (!active) return
         if (getApiStatus(error) === 401) logOut()
         else setListError('Unable to load tickets.')
-      })
+      }
+    }
+
+    void loadTickets()
 
     return () => {
       active = false
@@ -91,14 +106,9 @@ const Home = () => {
 
   const lanes = ticketStatusIds.map((status, index) => ({
     name: ticketStatuses[status],
-    cards: (ticketsByLane?.[index] ?? []).map((item) => ({
-      id: item.id,
-      title: item.title,
-      category: ticketCategories[item.category],
-      priority: ticketPriorities[item.priority],
-      date: item.created_at,
-    })),
+    cards: (ticketsByLane?.[index] ?? []).map(toCard),
   }))
+  const loading = !ticketsByLane && !employeeTickets && !listError
 
   return (
     <main className="home-page">
@@ -111,15 +121,45 @@ const Home = () => {
         />
       )}
       {listError && <p className="board-message" role="alert">{listError}</p>}
-      {!ticketsByLane && !listError && (
+      {loading && (
         <p className="board-message" role="status">Loading tickets…</p>
       )}
-      <KanbanBoard
-        lanes={lanes}
-        className="home-board"
-        aria-label="Support tickets"
-        onTicketSelect={openTicket}
-      />
+      {user?.role === 'SUPPORT' && (
+        <KanbanBoard
+          lanes={lanes}
+          className="home-board"
+          aria-label="Support tickets"
+          onTicketSelect={openTicket}
+        />
+      )}
+      {user?.role === 'EMPLOYEE' && (
+        <>
+          <div className="employee-actions">
+            <SubmitButton
+              type="button"
+              size="small"
+              label="Create a Ticket"
+              onClick={() => setCreateOpen(true)}
+            />
+          </div>
+          <div className="employee-tickets">
+            <h1>My Tickets</h1>
+            {employeeTickets?.length === 0 && <p>No tickets yet.</p>}
+            {employeeTickets?.map((item) => {
+              const { id, ...card } = toCard(item)
+              return (
+                <KanbanCard
+                  key={id}
+                  {...card}
+                  status={ticketStatuses[item.status]}
+                  onClick={() => openTicket(id)}
+                />
+              )
+            })}
+          </div>
+          <CreateTicketModal open={createOpen} onClose={() => setCreateOpen(false)} />
+        </>
+      )}
       <ReadModal title="Ticket details" open={selectedId !== null} onClose={() => setSelectedId(null)}>
         {detailError && <p role="alert">{detailError}</p>}
         {selectedId !== null && !ticket && !detailError && <p role="status">Loading ticket…</p>}
