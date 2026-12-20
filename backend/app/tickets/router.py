@@ -1,5 +1,6 @@
-from fastapi import Query
+from fastapi import Query, Header, Response
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -8,7 +9,7 @@ from ..auth.router import get_current_user
 from ..core.database import get_db
 from ..users.model import User, UserRole
 from .schemas import TicketCreate, TicketPage, TicketResponse, TicketListQuery, TicketDetailResponse, TicketStatusUpdate, TicketStatusResponse
-from .service import create_ticket, list_visible_tickets, get_ticket_detail, update_ticket_status, InvalidTicketStatusTransition
+from .service import IdempotencyKeyConflict, create_ticket, list_visible_tickets, get_ticket_detail, update_ticket_status, InvalidTicketStatusTransition
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -22,8 +23,27 @@ def require_employee(user: Annotated[User, Depends(get_current_user)]) -> User:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def post_ticket(data: TicketCreate, employee: Annotated[User, Depends(require_employee)], db:Annotated[Session, Depends(get_db)]) -> TicketResponse:
-    return create_ticket(db, data, employee.id)
+def post_ticket(
+    data: TicketCreate,
+    response: Response,
+    employee: Annotated[User, Depends(require_employee)],
+    db:Annotated[Session, Depends(get_db)],
+    idempotency_key: Annotated[UUID, Header(alias="Idempotency-Key")]
+) -> TicketResponse:
+    try:
+        ticket, created = create_ticket(
+            db, data, employee.id, idempotency_key=str(idempotency_key)
+        )
+    except IdempotencyKeyConflict as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+    if not created:
+        response.status_code = status.HTTP_200_OK
+
+    return ticket
 
 @router.get("")
 def get_tickets(filters: Annotated[TicketListQuery, Query()],user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, Depends(get_db)]) -> TicketPage:

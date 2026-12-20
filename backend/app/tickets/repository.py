@@ -1,9 +1,38 @@
+from datetime import datetime
+
 from sqlalchemy import select, case, func
 from sqlalchemy.orm import Session
+from sqlalchemy.dialects.sqlite import insert
 
-from .enums import TicketPriority
+from .enums import TicketPriority, TicketStatus
 from .models import Ticket, TicketStatusHistory
-from .schemas import TicketListQuery
+from .schemas import TicketListQuery, TicketCreate
+
+def insert_ticket(db: Session, *, data: TicketCreate, employee_id: int, idempotency_key: str, now: datetime) -> int | None:
+    command = (
+        insert(Ticket)
+        .values(
+            title=data.title,
+            description=data.description,
+            category=data.category,
+            priority=data.priority,
+            status=TicketStatus.OPEN,
+            created_by_user_id=employee_id,
+            idempotency_key=idempotency_key,
+            created_at=now,
+            updated_at=now,
+        )
+        .on_conflict_do_nothing(
+            index_elements=[Ticket.created_by_user_id, Ticket.idempotency_key]
+        )
+        .returning(Ticket.id)
+    )
+
+    return db.execute(command).scalar_one_or_none()
+
+def get_ticket_by_idempotency_key(db: Session, *, employee_id, idempotency_key: str) -> Ticket:
+    query = select(Ticket).where(Ticket.created_by_user_id == employee_id, Ticket.idempotency_key == idempotency_key,)
+    return db.execute(query).scalar_one()
 
 def list_tickets(db:Session, *, created_by_user_id: int | None, filters: TicketListQuery) -> tuple[list[Ticket], int]:
     query = select(Ticket)
