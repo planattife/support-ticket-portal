@@ -23,8 +23,15 @@ export type TicketPage = {
   total: number
 }
 
-export type TicketDetail = TicketListItem & {
+export type TicketCreateRequest = Pick<TicketListItem, 'title' | 'category' | 'priority'> & {
   description: string
+}
+
+export type TicketResponse = TicketListItem & {
+  description: string
+}
+
+export type TicketDetail = TicketResponse & {
   status_history: {
     id: number
     status: TicketStatus

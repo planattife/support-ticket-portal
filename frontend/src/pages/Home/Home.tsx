@@ -157,7 +157,12 @@ const Home = () => {
               )
             })}
           </div>
-          <CreateTicketModal open={createOpen} onClose={() => setCreateOpen(false)} />
+          <CreateTicketModal
+            open={createOpen}
+            onClose={() => setCreateOpen(false)}
+            onCreated={() => setCreateOpen(false)}
+            onUnauthorized={logOut}
+          />
         </>
       )}
       <ReadModal title="Ticket details" open={selectedId !== null} onClose={() => setSelectedId(null)}>

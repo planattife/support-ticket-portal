@@ -1,4 +1,11 @@
-import type { TicketDetail, TicketListItem, TicketPage, TicketStatus } from '../types/tickets'
+import type {
+  TicketCreateRequest,
+  TicketDetail,
+  TicketListItem,
+  TicketPage,
+  TicketResponse,
+  TicketStatus,
+} from '../types/tickets'
 import { api } from './api'
 
 const getTicketPage = async (page: number, status?: TicketStatus) => {
@@ -23,5 +30,12 @@ export const getTickets = async (status?: TicketStatus) => {
 
 export const getTicketDetail = async (id: number) => {
   const { data } = await api.get<TicketDetail>(`/api/tickets/${id}`)
+  return data
+}
+
+export const createTicket = async (ticket: TicketCreateRequest, idempotencyKey: string) => {
+  const { data } = await api.post<TicketResponse>('/api/tickets', ticket, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
   return data
 }
