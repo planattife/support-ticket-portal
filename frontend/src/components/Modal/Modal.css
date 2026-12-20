@@ -1,0 +1,67 @@
+.modal {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid #dedede;
+  border-radius: 10px;
+  background: #fff;
+  color: #292929;
+  box-shadow: 0 12px 32px #00000026;
+}
+
+.modal::backdrop {
+  background: #00000020;
+  backdrop-filter: blur(3px);
+}
+
+.modal-panel {
+  box-sizing: border-box;
+  display: grid;
+  padding: 14px;
+}
+
+.modal-header,
+.modal-footer {
+  display: flex;
+  align-items: center;
+}
+
+.modal-header {
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ededed;
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.modal-close {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: #f0f0f0;
+}
+
+.modal-body {
+  padding: 12px 0;
+}
+
+.modal-footer {
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid #ededed;
+}

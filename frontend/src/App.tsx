@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import FormComboBox from './components/FormComboBox/FormComboBox'
 import FormInput from './components/FormInput/FormInput'
 import FormLargeText from './components/FormLargeText/FormLargeText'
 import KanbanCard from './components/KanbanCard/KanbanCard'
 import KanbanLane from './components/KanbanLane/KanbanLane'
+import Modal from './components/Modal/Modal'
 import SubmitButton from './components/SubmitButton/SubmitButton'
 import './App.css'
 
@@ -38,6 +40,9 @@ const boardLanes = [
 ] as const
 
 const App = () => {
+  const [modalOpen, setModalOpen] = useState(false)
+  const closeModal = () => setModalOpen(false)
+
   return (
     <main className="preview">
       <form className="preview-form" onSubmit={(event) => event.preventDefault()}>
@@ -85,6 +90,20 @@ const App = () => {
           </KanbanLane>
         ))}
       </div>
+      <button
+        type="button"
+        className="open-modal"
+        aria-haspopup="dialog"
+        onClick={() => setModalOpen(true)}
+      >
+        Open modal
+      </button>
+      <Modal title="Example form" open={modalOpen} onClose={closeModal} onSubmit={closeModal}>
+        <div className="modal-preview-fields">
+          <FormInput label="Title" name="title" placeholder="Enter a ticket title" />
+          <FormLargeText label="Description" name="description" placeholder="Describe the issue" />
+        </div>
+      </Modal>
     </main>
   )
 }

@@ -3,14 +3,17 @@ import './SubmitButton.css'
 
 type SubmitButtonProps = Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'type'> & {
   label: string
+  size?: 'default' | 'small'
 }
 
-const SubmitButton = ({ label, className, ...props }: SubmitButtonProps) => {
+const SubmitButton = ({ label, size = 'default', className, ...props }: SubmitButtonProps) => {
+  const buttonClass = size === 'small' ? 'submit-button submit-small' : 'submit-button'
+
   return (
     <button
       {...props}
       type="submit"
-      className={className ? 'submit-button ' + className : 'submit-button'}
+      className={className ? buttonClass + ' ' + className : buttonClass}
     >
       {label}
     </button>

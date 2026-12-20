@@ -16,6 +16,13 @@
   cursor: pointer;
 }
 
+.submit-small {
+  width: auto;
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
 .submit-button:hover:not(:disabled) {
   background: #0d60c5;
 }
