@@ -1,0 +1,19 @@
+body {
+  margin: 0;
+  background: #f6f6f6;
+  font-family: system-ui, sans-serif;
+}
+
+.preview {
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.preview-form {
+  display: grid;
+  gap: 28px;
+  width: min(100%, 360px);
+}
