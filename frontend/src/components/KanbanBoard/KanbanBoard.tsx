@@ -1,37 +1,25 @@
-import { useState, type ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
 import KanbanCard from '../KanbanCard/KanbanCard'
 import KanbanLane from '../KanbanLane/KanbanLane'
-import ReadModal from '../ReadModal/ReadModal'
-import TicketDetails from '../TicketDetails/TicketDetails'
 
 type KanbanBoardProps = ComponentProps<'div'> & {
+  onTicketSelect: (id: number) => void
   lanes: readonly {
     name: string
-    cards: readonly ComponentProps<typeof KanbanCard>[]
+    cards: readonly (Omit<ComponentProps<typeof KanbanCard>, 'onClick'> & { id: number })[]
   }[]
 }
 
-const KanbanBoard = ({ lanes, ...props }: KanbanBoardProps) => {
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const openDetails = () => setDetailsOpen(true)
-  const closeDetails = () => setDetailsOpen(false)
-
-  return (
-    <>
-      <div role="region" {...props}>
-        {lanes.map(({ name, cards }) => (
-          <KanbanLane key={name} name={name}>
-            {cards.map((card) => (
-              <KanbanCard key={card.title} {...card} onClick={openDetails} />
-            ))}
-          </KanbanLane>
+const KanbanBoard = ({ lanes, onTicketSelect, ...props }: KanbanBoardProps) => (
+  <div role="region" {...props}>
+    {lanes.map(({ name, cards }) => (
+      <KanbanLane key={name} name={name}>
+        {cards.map(({ id, ...card }) => (
+          <KanbanCard key={id} {...card} onClick={() => onTicketSelect(id)} />
         ))}
-      </div>
-      <ReadModal title="Ticket details" open={detailsOpen} onClose={closeDetails}>
-        <TicketDetails />
-      </ReadModal>
-    </>
-  )
-}
+      </KanbanLane>
+    ))}
+  </div>
+)
 
 export default KanbanBoard

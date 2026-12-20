@@ -1,0 +1,25 @@
+.home-page {
+  --top-bar-height: 64px;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 24px clamp(8px, 4vw, 24px);
+  padding-top: calc(var(--top-bar-height) + 24px);
+}
+
+.home-board {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  max-width: 912px;
+  margin: 0 auto;
+}
+
+.home-board .kanban-lane {
+  flex-shrink: 0;
+}
+
+.board-message {
+  margin: 0 auto 16px;
+  text-align: center;
+}
