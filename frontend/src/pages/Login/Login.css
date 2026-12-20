@@ -1,0 +1,29 @@
+.login-page {
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 20px;
+}
+
+.login-form {
+  box-sizing: border-box;
+  display: grid;
+  gap: 24px;
+  width: min(100%, 420px);
+  padding: clamp(20px, 6vw, 32px);
+  border: 1px solid #d8d8d8;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.login-form h1 {
+  margin: 0 0 4px;
+  color: #171717;
+  font-size: 42px;
+  line-height: 48px;
+}
+
+.login-form .submit-button {
+  margin-top: 8px;
+}
