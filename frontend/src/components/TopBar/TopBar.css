@@ -1,0 +1,74 @@
+.top-bar {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--top-bar-height, 64px);
+  padding: 0 clamp(12px, 4vw, 24px);
+  border-bottom: 1px solid #e4e4e7;
+  background: #fff;
+  color: #27272a;
+}
+
+.bar-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.bar-account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bar-user {
+  min-width: 0;
+  text-align: right;
+}
+
+.bar-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bar-role {
+  color: #626262;
+  font-size: 12px;
+}
+
+.bar-name,
+.bar-role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: #f0f0f0;
+}
+
+.logout-button:focus-visible {
+  outline: 2px solid #146fdf;
+}

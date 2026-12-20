@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import FormComboBox from './components/FormComboBox/FormComboBox'
 import FormInput from './components/FormInput/FormInput'
 import FormLargeText from './components/FormLargeText/FormLargeText'
@@ -6,6 +7,7 @@ import KanbanCard from './components/KanbanCard/KanbanCard'
 import KanbanLane from './components/KanbanLane/KanbanLane'
 import Modal from './components/Modal/Modal'
 import SubmitButton from './components/SubmitButton/SubmitButton'
+import TopBar from './components/TopBar/TopBar'
 import './App.css'
 
 const boardLanes = [
@@ -40,11 +42,18 @@ const boardLanes = [
 ] as const
 
 const App = () => {
+  const navigate = useNavigate()
   const [modalOpen, setModalOpen] = useState(false)
   const closeModal = () => setModalOpen(false)
 
   return (
     <main className="preview">
+      <TopBar
+        title="Support Tickets Portal"
+        userName="demo_employee"
+        role="Employee"
+        onLogout={() => navigate('/')}
+      />
       <form className="preview-form" onSubmit={(event) => event.preventDefault()}>
         <h1>Form Components</h1>
         <FormInput

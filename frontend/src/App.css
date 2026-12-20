@@ -5,6 +5,7 @@ body {
 }
 
 .preview {
+  --top-bar-height: 64px;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -12,6 +13,7 @@ body {
   min-height: 100vh;
   place-items: center;
   padding: 24px;
+  padding-top: calc(var(--top-bar-height) + 24px);
 }
 
 .preview-form {
