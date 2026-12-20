@@ -1,8 +1,41 @@
 import FormComboBox from './components/FormComboBox/FormComboBox'
 import FormInput from './components/FormInput/FormInput'
 import FormLargeText from './components/FormLargeText/FormLargeText'
+import KanbanCard from './components/KanbanCard/KanbanCard'
+import KanbanLane from './components/KanbanLane/KanbanLane'
 import SubmitButton from './components/SubmitButton/SubmitButton'
 import './App.css'
+
+const boardLanes = [
+  {
+    name: 'Open',
+    cards: [
+      { priority: 'Urgent', title: 'Cannot connect to the VPN', category: 'IT', date: 'December 20' },
+      { priority: 'Medium', title: 'Meeting room lights flicker', category: 'Facilities', date: 'December 20' },
+    ],
+  },
+  {
+    name: 'In Progress',
+    cards: [
+      { priority: 'High', title: 'Shared printer is offline', category: 'IT', date: 'December 19' },
+      { priority: 'Low', title: 'Update emergency contact details', category: 'HR', date: 'December 20' },
+    ],
+  },
+  {
+    name: 'Resolved',
+    cards: [
+      { priority: 'Medium', title: 'Replace damaged desk chair', category: 'Facilities', date: 'December 18' },
+      { priority: 'High', title: 'Restore shared folder access', category: 'IT', date: 'December 19' },
+    ],
+  },
+  {
+    name: 'Closed',
+    cards: [
+      { priority: 'Low', title: 'Request a copy of the holiday policy', category: 'HR', date: 'December 17' },
+      { priority: 'Medium', title: 'Fix the break room door latch', category: 'Facilities', date: 'December 18' },
+    ],
+  },
+] as const
 
 const App = () => {
   return (
@@ -31,6 +64,27 @@ const App = () => {
         />
         <SubmitButton label="Submit" />
       </form>
+      <div className="kanban-preview">
+        <h1>Kanban</h1>
+        <div className="kanban-examples">
+          <KanbanLane name="New" />
+          <KanbanCard
+            priority="Urgent"
+            title="Cannot connect to the VPN"
+            category="IT"
+            date="December 20"
+          />
+        </div>
+      </div>
+      <div className="kanban-board" role="region" aria-label="Kanban board preview" tabIndex={0}>
+        {boardLanes.map(({ name, cards }) => (
+          <KanbanLane key={name} name={name}>
+            {cards.map((card) => (
+              <KanbanCard key={card.title} {...card} />
+            ))}
+          </KanbanLane>
+        ))}
+      </div>
     </main>
   )
 }

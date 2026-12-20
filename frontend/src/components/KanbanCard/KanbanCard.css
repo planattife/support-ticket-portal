@@ -1,0 +1,80 @@
+.kanban-card {
+  box-sizing: border-box;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 186px;
+  padding: 10px;
+  border: 1px solid #e8e8eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 4px #0000000d;
+  color: #27272a;
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-priority {
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.card-priority.low {
+  background: #e8f4fc;
+  color: #215e81;
+}
+
+.card-priority.medium {
+  background: #fff0d9;
+  color: #854400;
+}
+
+.card-priority.high {
+  background: #e7f5eb;
+  color: #24613a;
+}
+
+.card-priority.urgent {
+  background: #ffe6e3;
+  color: #a3342b;
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.card-category {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #eeedfd;
+  color: #4a4098;
+  font-size: 11px;
+  text-align: center;
+}
+
+.card-date {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 5px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: #f3f3f4;
+  color: #52525b;
+  font-size: 11px;
+}
+
+.calendar-icon {
+  flex: 0 0 auto;
+}
