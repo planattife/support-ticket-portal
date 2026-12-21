@@ -31,6 +31,8 @@ Todo chamado começa como **Aberto**. A equipe de suporte avança o chamado na o
 
 ## Configuração local
 
+Você pode executar o portal com Docker ou configurar o backend e o frontend manualmente. Para usar Docker, instale o Docker Desktop ou o Docker Engine com o plugin Docker Compose. Python e Node.js são necessários apenas na configuração manual.
+
 ### Pré-requisitos
 
 - **Git** para clonar o repositório.
@@ -46,6 +48,46 @@ Use os comandos abaixo para clonar o repositório e entrar na pasta do projeto.
 ```powershell
 git clone https://github.com/planattife/support-ticket-portal.git
 cd support-ticket-portal
+```
+
+### Executar com Docker
+
+Execute os comandos na raiz do repositório. Na primeira vez, copie o arquivo de exemplo para `backend/.env`. Se o arquivo já existir, mantenha os valores que você configurou.
+
+**PowerShell (Windows)**
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+```
+
+**Bash (Linux ou macOS)**
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Se ainda precisar de um valor para `JWT_SECRET`, gere um segredo com o comando abaixo, que funciona nos dois terminais. Cole o resultado em `backend/.env` e defina também `DEMO_PASSWORD` para as contas de demonstração.
+
+```bash
+docker run --rm python:3.12-slim python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Use os mesmos comandos no PowerShell ou no Bash para subir os serviços e, se quiser usar as contas de demonstração, popular o banco.
+
+```bash
+docker compose up --build --wait
+docker compose exec backend python -m app.users.seed
+docker compose exec backend python -m app.tickets.seed
+```
+
+O Compose constrói as imagens com as dependências e o backend aplica as migrações antes de iniciar a API. Abra o [portal](http://localhost:8080/login) e entre com uma conta criada pelo seed. O Nginx serve a interface e encaminha `/api` para o backend no mesmo endereço, então pode manter o valor padrão de `FRONTEND_ORIGIN` e dispensar o `frontend/.env` nesta configuração.
+
+Se a porta `8080` estiver ocupada, defina `PORTAL_PORT` com outra porta antes de subir os serviços e use essa porta para abrir o portal.
+
+O SQLite do Docker fica em um volume próprio, separado do banco usado na execução manual. O comando abaixo para os contêineres e mantém os dados para a próxima execução.
+
+```bash
+docker compose down
 ```
 
 ### Backend

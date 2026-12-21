@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from os import getenv
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session
@@ -6,7 +7,7 @@ from sqlalchemy.orm import DeclarativeBase, Session
 class Base(DeclarativeBase):
     pass
 
-database_url = "sqlite:///./support_ticket_portal.db"
+database_url = getenv("DATABASE_URL", "sqlite:///./support_ticket_portal.db")
 engine = create_engine(database_url)
 
 @event.listens_for(engine, "connect")
