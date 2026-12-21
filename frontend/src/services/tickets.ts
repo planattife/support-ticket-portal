@@ -1,6 +1,7 @@
 import type {
   TicketCreateRequest,
   TicketDetail,
+  TicketFilters,
   TicketPage,
   TicketResponse,
   TicketStatus,
@@ -8,9 +9,9 @@ import type {
 } from '../types/tickets'
 import { api } from './api'
 
-export const getTicketPage = async (page: number, status?: TicketStatus, pageSize = 10) => {
+export const getTicketPage = async (page: number, filters: TicketFilters = {}, pageSize = 10) => {
   const { data } = await api.get<TicketPage>('/api/tickets', {
-    params: { status, page, page_size: pageSize },
+    params: { ...filters, page, page_size: pageSize },
   })
   return data
 }

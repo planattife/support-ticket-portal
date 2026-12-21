@@ -5,22 +5,40 @@ import SubmitButton from '../../components/SubmitButton/SubmitButton'
 import TicketDetailsModal from '../../components/TicketDetailsModal/TicketDetailsModal'
 import { getApiStatus } from '../../services/api'
 import { getTicketPage } from '../../services/tickets'
-import { ticketStatuses, type TicketPage } from '../../types/tickets'
+import { ticketStatuses, type TicketFilters, type TicketPage } from '../../types/tickets'
 import { toCard } from './ticketCard'
 
 const PAGE_SIZE = 5
 
-const HomeEmployee = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
+type HomeEmployeeProps = {
+  filters: TicketFilters
+  onUnauthorized: () => void
+}
+
+export const EmployeeCreateTicket = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+
+  return (
+    <>
+      <div className="employee-actions">
+        <SubmitButton type="button" size="small" label="Create a Ticket" onClick={() => setOpen(true)} />
+      </div>
+      <CreateTicketModal open={open} onClose={close} onCreated={close} onUnauthorized={onUnauthorized} />
+    </>
+  )
+}
+
+const HomeEmployee = ({ filters, onUnauthorized }: HomeEmployeeProps) => {
   const [tickets, setTickets] = useState<TicketPage | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [createOpen, setCreateOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
 
-    getTicketPage(1, undefined, PAGE_SIZE)
+    getTicketPage(1, filters, PAGE_SIZE)
       .then((page) => {
         if (active) setTickets(page)
       })
@@ -33,7 +51,7 @@ const HomeEmployee = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
     return () => {
       active = false
     }
-  }, [onUnauthorized])
+  }, [filters, onUnauthorized])
 
   const hasMore = tickets && tickets.page * tickets.page_size < tickets.total
 
@@ -43,7 +61,7 @@ const HomeEmployee = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
     setLoadingMore(true)
     setError('')
     try {
-      const next = await getTicketPage(tickets.page + 1, undefined, PAGE_SIZE)
+      const next = await getTicketPage(tickets.page + 1, filters, PAGE_SIZE)
       const loadedIds = new Set(tickets.items.map((item) => item.id))
       setTickets({
         ...next,
@@ -57,15 +75,10 @@ const HomeEmployee = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
     }
   }
 
-  const closeCreateModal = () => setCreateOpen(false)
-
   return (
     <>
       {error && <p className="board-message" role="alert">{error}</p>}
       {!tickets && !error && <p className="board-message" role="status">Loading tickets…</p>}
-      <div className="employee-actions">
-        <SubmitButton type="button" size="small" label="Create a Ticket" onClick={() => setCreateOpen(true)} />
-      </div>
       <div className="employee-tickets">
         <h1>My Tickets</h1>
         {tickets?.items.length === 0 && <p>No tickets yet.</p>}
@@ -90,12 +103,6 @@ const HomeEmployee = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
           />
         )}
       </div>
-      <CreateTicketModal
-        open={createOpen}
-        onClose={closeCreateModal}
-        onCreated={closeCreateModal}
-        onUnauthorized={onUnauthorized}
-      />
       <TicketDetailsModal
         ticketId={selectedId}
         onClose={() => setSelectedId(null)}

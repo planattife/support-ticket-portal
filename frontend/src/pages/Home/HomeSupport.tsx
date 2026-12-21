@@ -3,7 +3,14 @@ import KanbanBoard from '../../components/KanbanBoard/KanbanBoard'
 import TicketDetailsModal from '../../components/TicketDetailsModal/TicketDetailsModal'
 import { getApiStatus } from '../../services/api'
 import { getTicketPage } from '../../services/tickets'
-import { ticketStatusIds, ticketStatuses, type TicketListItem, type TicketPage, type TicketStatus } from '../../types/tickets'
+import {
+  ticketStatusIds,
+  ticketStatuses,
+  type TicketFilters,
+  type TicketListItem,
+  type TicketPage,
+  type TicketStatus,
+} from '../../types/tickets'
 import { toCard } from './ticketCard'
 
 type LanePage = TicketPage & {
@@ -11,19 +18,31 @@ type LanePage = TicketPage & {
   changed?: boolean
 }
 
-const newestFirst = (first: TicketListItem, second: TicketListItem) => (
-  second.created_at.localeCompare(first.created_at) || second.id - first.id
-)
+const laneStatuses = (status?: TicketStatus) => status === undefined ? ticketStatusIds : [status]
 
-const HomeSupport = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
+type HomeSupportProps = {
+  filters: TicketFilters
+  onUnauthorized: () => void
+}
+
+const HomeSupport = ({ filters, onUnauthorized }: HomeSupportProps) => {
   const [ticketsByLane, setTicketsByLane] = useState<LanePage[] | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const statuses = laneStatuses(filters.status)
+
+  const compareTickets = (first: TicketListItem, second: TicketListItem) => {
+    const comparison = filters.sort_by === 'priority'
+      ? first.priority - second.priority
+      : first.created_at.localeCompare(second.created_at)
+    const direction = filters.sort_order === 'asc' ? 1 : -1
+    return direction * (comparison || first.id - second.id)
+  }
 
   useEffect(() => {
     let active = true
 
-    Promise.all(ticketStatusIds.map((status) => getTicketPage(1, status)))
+    Promise.all(laneStatuses(filters.status).map((status) => getTicketPage(1, { ...filters, status })))
       .then((lanes) => {
         if (active) setTicketsByLane(lanes)
       })
@@ -36,7 +55,7 @@ const HomeSupport = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
     return () => {
       active = false
     }
-  }, [onUnauthorized])
+  }, [filters, onUnauthorized])
 
   const loadMoreTickets = async (status: TicketStatus, index: number) => {
     const lane = ticketsByLane?.[index]
@@ -53,13 +72,13 @@ const HomeSupport = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
       let result = lane
 
       for (let page = firstPage; page <= nextPage; page += 1) {
-        result = await getTicketPage(page, status, lane.page_size)
+        result = await getTicketPage(page, { ...filters, status }, lane.page_size)
         result.items.forEach((item) => items.set(item.id, item))
         if (result.page * result.page_size >= result.total) break
       }
 
       setTicketsByLane((current) => current?.map((item, position) => (
-        position === index ? { ...result, items: [...items.values()].sort(newestFirst) } : item
+        position === index ? { ...result, items: [...items.values()].sort(compareTickets) } : item
       )) ?? null)
     } catch (error) {
       if (getApiStatus(error) === 401) onUnauthorized()
@@ -72,7 +91,7 @@ const HomeSupport = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
 
   const moveTicket = (previousStatus: TicketStatus, updated: TicketListItem) => {
     setTicketsByLane((current) => current?.map((lane, index) => {
-      const status = ticketStatusIds[index]
+      const status = statuses[index]
       if (status === previousStatus) {
         return {
           ...lane,
@@ -84,7 +103,7 @@ const HomeSupport = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
       if (status === updated.status) {
         return {
           ...lane,
-          items: [...lane.items, updated].sort(newestFirst),
+          items: [...lane.items, updated].sort(compareTickets),
           total: lane.total + 1,
           changed: true,
         }
@@ -93,7 +112,7 @@ const HomeSupport = ({ onUnauthorized }: { onUnauthorized: () => void }) => {
     }) ?? null)
   }
 
-  const lanes = ticketStatusIds.map((status, index) => {
+  const lanes = statuses.map((status, index) => {
     const lane = ticketsByLane?.[index]
     const hasMore = lane && lane.items.length < lane.total && (
       lane.changed || lane.page * lane.page_size < lane.total

@@ -27,6 +27,7 @@
 .employee-actions {
   display: flex;
   justify-content: flex-end;
+  margin-bottom: 12px;
 }
 
 .employee-tickets {

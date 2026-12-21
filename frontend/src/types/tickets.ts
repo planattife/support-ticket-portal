@@ -5,6 +5,14 @@ export const ticketPriorities = { 1: 'Low', 2: 'Medium', 3: 'High', 4: 'Urgent' 
 export const ticketStatusIds = [1, 2, 3, 4] as const
 export type TicketStatus = keyof typeof ticketStatuses
 
+export type TicketFilters = {
+  status?: TicketStatus
+  category?: keyof typeof ticketCategories
+  priority?: keyof typeof ticketPriorities
+  sort_by?: 'created_at' | 'priority'
+  sort_order?: 'asc' | 'desc'
+}
+
 export type TicketListItem = {
   id: number
   title: string

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import TicketFilterBar from '../../components/TicketFilterBar/TicketFilterBar'
 import TopBar from '../../components/TopBar/TopBar'
 import { clearAccessToken, getAccessToken, getApiStatus } from '../../services/api'
 import { getCurrentUser, type CurrentUser } from '../../services/auth'
-import HomeEmployee from './HomeEmployee'
+import type { TicketFilters } from '../../types/tickets'
+import HomeEmployee, { EmployeeCreateTicket } from './HomeEmployee'
 import HomeSupport from './HomeSupport'
 import './Home.css'
 
@@ -12,6 +14,10 @@ const Home = () => {
   const token = getAccessToken()
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [error, setError] = useState('')
+  const [filter, setFilter] = useState<{ values: TicketFilters; version: number }>({
+    values: {},
+    version: 0,
+  })
 
   const logOut = useCallback(() => {
     clearAccessToken()
@@ -51,8 +57,18 @@ const Home = () => {
           onLogout={logOut}
         />
       )}
-      {user?.role === 'EMPLOYEE' && <HomeEmployee onUnauthorized={logOut} />}
-      {user?.role === 'SUPPORT' && <HomeSupport onUnauthorized={logOut} />}
+      {user?.role === 'EMPLOYEE' && <EmployeeCreateTicket onUnauthorized={logOut} />}
+      {user && (
+        <TicketFilterBar
+          onApply={(values) => setFilter((current) => ({ values, version: current.version + 1 }))}
+        />
+      )}
+      {user?.role === 'EMPLOYEE' && (
+        <HomeEmployee key={filter.version} filters={filter.values} onUnauthorized={logOut} />
+      )}
+      {user?.role === 'SUPPORT' && (
+        <HomeSupport key={filter.version} filters={filter.values} onUnauthorized={logOut} />
+      )}
     </main>
   )
 }
